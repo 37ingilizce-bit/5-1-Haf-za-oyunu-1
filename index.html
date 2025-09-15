@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kelime Eşleştirme Oyunu</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: white;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .score-board {
+            display: flex;
+            gap: 30px;
+            margin-bottom: 20px;
+            background: rgba(255,255,255,0.2);
+            padding: 15px 30px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+
+        .score-item {
+            text-align: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .score-number {
+            font-size: 1.5rem;
+            display: block;
+        }
+
+        .game-container {
+            max-width: 800px;
+            width: 100%;
+        }
+
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            aspect-ratio: 3/2;
+            perspective: 1000px;
+            cursor: pointer;
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+            border-radius: 15px;
+        }
+
+        .card.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.1rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            border: 3px solid transparent;
+        }
+
+        .card-front {
+            background: linear-gradient(45deg, #3498db, #2980b9);
+            color: white;
+        }
+
+        .card-back {
+            background: linear-gradient(45deg, #e74c3c, #c0392b);
+            color: white;
+            transform: rotateY(180deg);
+        }
+
+        .card-back.turkish {
+            background: linear-gradient(45deg, #e67e22, #d35400);
+        }
+
+        .card.matched .card-face {
+            background: linear-gradient(45deg, #27ae60, #229954) !important;
+            border-color: #fff;
+            animation: matchPulse 0.6s ease-in-out;
+        }
+
+        .card.selected .card-face {
+            border-color: #f1c40f;
+            box-shadow: 0 0 20px rgba(241, 196, 15, 0.5);
+        }
+
+        @keyframes matchPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .controls {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        button {
+            background: linear-gradient(45deg, #f39c12, #e67e22);
+            border: none;
+            color: white;
+            padding: 12px 25px;
+            font-size: 1.1rem;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            margin: 0 10px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .message {
+            text-align: center;
+            margin: 20px 0;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: white;
+            min-height: 30px;
+        }
+
+        .congratulations {
+            background: rgba(39, 174, 96, 0.9);
+            padding: 20px;
+            border-radius: 15px;
+            animation: celebration 1s ease-in-out;
+        }
+
+        @keyframes celebration {
+            0%, 100% { transform: scale(1); }
+            25% { transform: scale(1.05) rotate(-1deg); }
+            75% { transform: scale(1.05) rotate(1deg); }
+        }
+
+        .instructions {
+            background: rgba(255,255,255,0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            color: white;
+            text-align: center;
+        }
+
+        @media (max-width: 600px) {
+            .cards-grid {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 10px;
+            }
+            
+            h1 {
+                font-size: 1.8rem;
+            }
+            
+            .score-board {
+                gap: 15px;
+                padding: 10px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎮 Kelime Eşleştirme Oyunu</h1>
+        <div class="instructions">
+            Kartlara tıklayarak Türkçe ve İngilizce kelimeleri eşleştirin!
+        </div>
+    </div>
+
+    <div class="score-board">
+        <div class="score-item">
+            <span class="score-number" id="moves">0</span>
+            <span>Hamle</span>
+        </div>
+        <div class="score-item">
+            <span class="score-number" id="matches">0</span>
+            <span>Eşleşme</span>
+        </div>
+        <div class="score-item">
+            <span class="score-number" id="time">0</span>
+            <span>Saniye</span>
+        </div>
+    </div>
+
+    <div class="message" id="message"></div>
+
+    <div class="game-container">
+        <div class="cards-grid" id="cardsGrid"></div>
+    </div>
+
+    <div class="controls">
+        <button onclick="newGame()">🔄 Yeni Oyun</button>
+        <button onclick="toggleDifficulty()">📊 Zorluk: <span id="difficultyLevel">Kolay</span></button>
+    </div>
+
+    <script>
+        // 7. sınıf 1. ünite kelimeleri
+        const wordPairs = {
+            easy: [
+                { turkish: "okul", english: "school" },
+                { turkish: "öğretmen", english: "teacher" },
+                { turkish: "öğrenci", english: "student" },
+                { turkish: "kitap", english: "book" },
+                { turkish: "kalem", english: "pen" },
+                { turkish: "masa", english: "desk" }
+            ],
+            medium: [
+                { turkish: "okul", english: "school" },
+                { turkish: "öğretmen", english: "teacher" },
+                { turkish: "öğrenci", english: "student" },
+                { turkish: "kitap", english: "book" },
+                { turkish: "kalem", english: "pen" },
+                { turkish: "masa", english: "desk" },
+                { turkish: "tahta", english: "board" },
+                { turkish: "sınıf", english: "classroom" },
+                { turkish: "okumak", english: "read" },
+                { turkish: "yazmak", english: "write" }
+            ],
+            hard: [
+                { turkish: "okul", english: "school" },
+                { turkish: "öğretmen", english: "teacher" },
+                { turkish: "öğrenci", english: "student" },
+                { turkish: "kitap", english: "book" },
+                { turkish: "kalem", english: "pen" },
+                { turkish: "masa", english: "desk" },
+                { turkish: "tahta", english: "board" },
+                { turkish: "sınıf", english: "classroom" },
+                { turkish: "okumak", english: "read" },
+                { turkish: "yazmak", english: "write" },
+                { turkish: "öğrenmek", english: "learn" },
+                { turkish: "anlamak", english: "understand" },
+                { turkish: "soru", english: "question" },
+                { turkish: "cevap", english: "answer" }
+            ]
+        };
+
+        let currentDifficulty = 'easy';
+        let cards = [];
+        let flippedCards = [];
+        let matchedPairs = 0;
+        let moves = 0;
+        let gameStartTime = null;
+        let gameTimer = null;
+
+        function shuffleArray(array) {
+            const newArray = [...array];
+            for (let i = newArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        }
+
+        function createCards() {
+            const pairs = wordPairs[currentDifficulty];
+            const gameCards = [];
+            
+            pairs.forEach((pair, index) => {
+                gameCards.push({
+                    id: `tr-${index}`,
+                    word: pair.turkish,
+                    type: 'turkish',
+                    pairId: index
+                });
+                gameCards.push({
+                    id: `en-${index}`,
+                    word: pair.english,
+                    type: 'english',
+                    pairId: index
+                });
+            });
+            
+            return shuffleArray(gameCards);
+        }
+
+        function renderCards() {
+            const grid = document.getElementById('cardsGrid');
+            grid.innerHTML = '';
+            
+            cards.forEach(card => {
+                const cardElement = document.createElement('div');
+                cardElement.className = 'card';
+                cardElement.dataset.cardId = card.id;
+                cardElement.dataset.pairId = card.pairId;
+                
+                cardElement.innerHTML = `
+                    <div class="card-inner">
+                        <div class="card-face card-front">
+                            <div>❓</div>
+                        </div>
+                        <div class="card-face card-back ${card.type}">
+                            <div>${card.word}</div>
+                        </div>
+                    </div>
+                `;
+                
+                cardElement.addEventListener('click', () => flipCard(cardElement));
+                grid.appendChild(cardElement);
+            });
+        }
+
+        function flipCard(cardElement) {
+            if (cardElement.classList.contains('flipped') || 
+                cardElement.classList.contains('matched') || 
+                flippedCards.length >= 2) {
+                return;
+            }
+
+            if (!gameStartTime) {
+                startTimer();
+            }
+
+            cardElement.classList.add('flipped', 'selected');
+            flippedCards.push(cardElement);
+
+            if (flippedCards.length === 2) {
+                moves++;
+                updateScore();
+                checkForMatch();
+            }
+        }
+
+        function checkForMatch() {
+            const [card1, card2] = flippedCards;
+            const pair1 = card1.dataset.pairId;
+            const pair2 = card2.dataset.pairId;
+
+            setTimeout(() => {
+                if (pair1 === pair2) {
+                    // Eşleşme var
+                    card1.classList.add('matched');
+                    card2.classList.add('matched');
+                    card1.classList.remove('selected');
+                    card2.classList.remove('selected');
+                    matchedPairs++;
+                    updateScore();
+                    showMessage("🎉 Harika eşleşme!", "success");
+                    
+                    if (matchedPairs === wordPairs[currentDifficulty].length) {
+                        endGame();
+                    }
+                } else {
+                    // Eşleşme yok
+                    card1.classList.remove('flipped', 'selected');
+                    card2.classList.remove('flipped', 'selected');
+                    showMessage("❌ Tekrar deneyin!", "error");
+                }
+                
+                flippedCards = [];
+            }, 1000);
+        }
+
+        function updateScore() {
+            document.getElementById('moves').textContent = moves;
+            document.getElementById('matches').textContent = matchedPairs;
+        }
+
+        function startTimer() {
+            gameStartTime = Date.now();
+            gameTimer = setInterval(() => {
+                const elapsed = Math.floor((Date.now() - gameStartTime) / 1000);
+                document.getElementById('time').textContent = elapsed;
+            }, 1000);
+        }
+
+        function endGame() {
+            clearInterval(gameTimer);
+            const finalTime = Math.floor((Date.now() - gameStartTime) / 1000);
+            showMessage(
+                `🏆 Tebrikler! Oyunu ${finalTime} saniyede ${moves} hamle ile tamamladınız!`, 
+                "success", 
+                true
+            );
+        }
+
+        function showMessage(text, type = "info", permanent = false) {
+            const messageEl = document.getElementById('message');
+            messageEl.textContent = text;
+            messageEl.className = `message ${type}`;
+            
+            if (permanent) {
+                messageEl.classList.add('congratulations');
+            } else {
+                setTimeout(() => {
+                    messageEl.textContent = "";
+                    messageEl.className = "message";
+                }, 2000);
+            }
+        }
+
+        function newGame() {
+            cards = createCards();
+            flippedCards = [];
+            matchedPairs = 0;
+            moves = 0;
+            gameStartTime = null;
+            
+            if (gameTimer) {
+                clearInterval(gameTimer);
+                gameTimer = null;
+            }
+            
+            document.getElementById('moves').textContent = '0';
+            document.getElementById('matches').textContent = '0';
+            document.getElementById('time').textContent = '0';
+            document.getElementById('message').textContent = '';
+            document.getElementById('message').className = 'message';
+            
+            renderCards();
+            showMessage("🎮 Yeni oyun başladı! İyi eğlenceler!");
+        }
+
+        function toggleDifficulty() {
+            const difficulties = ['easy', 'medium', 'hard'];
+            const difficultyNames = { easy: 'Kolay', medium: 'Orta', hard: 'Zor' };
+            const currentIndex = difficulties.indexOf(currentDifficulty);
+            currentDifficulty = difficulties[(currentIndex + 1) % difficulties.length];
+            
+            document.getElementById('difficultyLevel').textContent = difficultyNames[currentDifficulty];
+            newGame();
+        }
+
+        // Oyunu başlat
+        newGame();
+    </script>
+</body>
+</html>
